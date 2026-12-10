@@ -1,7 +1,7 @@
 import numpy as np
 import geomproc
 
-def visualize_region(tm, region):
+def visualize_region(tm, region, filename):
 	visual_tm = geomproc.mesh()
 	visual_tm.vertex = tm.vertex.copy()
 	visual_tm.face = tm.face.copy()
@@ -23,4 +23,4 @@ def visualize_region(tm, region):
 	# save the coloured mesh
 	wo = geomproc.write_options()
 	wo.write_vertex_colors = True
-	visual_tm.save("output/bunny_region.obj", wo)
+	visual_tm.save(filename, wo)

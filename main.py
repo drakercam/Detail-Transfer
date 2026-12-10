@@ -186,15 +186,9 @@ def parameterize_patch(tm, boundary_vertices):
 		boundary_vertices
 	)
 
-	constr_indx = [
-		constraint_pair[0],
-		constraint_pair[1]
-	]
+	constr_indx = [constraint_pair[0], constraint_pair[1]]
 
-	constr_coord = [
-		[0.5, 1.0],
-		[0.5, 0.0]
-	]
+	constr_coord = [ [0.5, 1.0], [0.5, 0.0]]
 
 	uv = lscm(tm, constr_indx, constr_coord)
 
@@ -242,17 +236,9 @@ def validate_parameterization(tm, uv):
 def extract_source_detail(patch_tm, boundary_vertices, uv):
 	original_vertices = patch_tm.vertex.copy()
 
-	base_vertices, detail_vectors = extract_base_and_detail(
-		patch_tm,
-		boundary_vertices
-	)
+	base_vertices, detail_vectors = extract_base_and_detail(patch_tm, boundary_vertices)
 
-	local_detail, base_normals, tangent_u, tangent_v = extract_local_detail(
-		patch_tm,
-		base_vertices,
-		detail_vectors,
-		uv
-	)
+	local_detail, base_normals, tangent_u, tangent_v = extract_local_detail(patch_tm,base_vertices, detail_vectors, uv)
 
 	print("\n--- Source Detail ---")
 	print("Base vertices:", base_vertices.shape)
@@ -281,16 +267,9 @@ def validate_source_detail(patch_tm, original_vertices, base_vertices, detail_ve
 	reconstructed_detail = np.zeros_like(detail_vectors)
 
 	for i in range(patch_tm.vertex.shape[0]):
-		reconstructed_detail[i] = (
-			local_detail[i][0] * base_normals[i] +
-			local_detail[i][1] * tangent_u[i] +
-			local_detail[i][2] * tangent_v[i]
-		)
+		reconstructed_detail[i] = (local_detail[i][0] * base_normals[i] + local_detail[i][1] * tangent_u[i] + local_detail[i][2] * tangent_v[i])
 
-	reconstruction_errors = np.linalg.norm(
-		detail_vectors - reconstructed_detail,
-		axis=1
-	)
+	reconstruction_errors = np.linalg.norm(detail_vectors - reconstructed_detail, axis=1)
 
 	local_error = np.max(reconstruction_errors)
 	worst_vertex = np.argmax(reconstruction_errors)
@@ -335,10 +314,7 @@ def validate_source_detail(patch_tm, original_vertices, base_vertices, detail_ve
 		e1 = u1 - u0
 		e2 = u2 - u0
 
-		signed_area = 0.5 * (
-			e1[0] * e2[1] -
-			e1[1] * e2[0]
-		)
+		signed_area = 0.5 * (e1[0] * e2[1] - e1[1] * e2[0])
 
 		if signed_area < -1e-10:
 			flipped += 1
@@ -361,12 +337,7 @@ def extract_target_patch(source_area, source_total_area, target_tm, target_verte
 	source_area_ratio = source_area / source_total_area
 	target_area = target_total_area * source_area_ratio
 
-	target_region, target_accumulated_area = grow_region(
-		target_tm,
-		target_tm.vif[target_vertex_index],
-		target_area,
-		target_face_areas
-	)
+	target_region, target_accumulated_area = grow_region(target_tm, target_tm.vif[target_vertex_index], target_area, target_face_areas)
 
 	print("\n--- Target Region ---")
 	print("Selected vertex:", target_vertex_index)
@@ -375,12 +346,9 @@ def extract_target_patch(source_area, source_total_area, target_tm, target_verte
 	print("Number of faces:", len(target_region))
 	print("Accumulated area:", target_accumulated_area)
 
-	visualize_region(target_tm, target_region)
+	visualize_region(target_tm, target_region, "output/sphere_region.obj")
 
-	target_patch_tm, target_patch_to_mesh = extract_patch(
-		target_tm,
-		target_region
-	)
+	target_patch_tm, target_patch_to_mesh = extract_patch(target_tm, target_region)
 
 	print("\n--- Target Patch ---")
 	print("Vertices:", target_patch_tm.vertex.shape)
@@ -422,9 +390,7 @@ def save_source_outputs(patch_tm, uv, base_vertices, detail_vectors):
 
 	detail_tm = geomproc.mesh()
 
-	detail_tm.vertex = (
-		base_vertices + detail_scale * detail_vectors
-	).astype(np.single)
+	detail_tm.vertex = (base_vertices + detail_scale * detail_vectors).astype(np.single)
 
 	detail_tm.face = patch_tm.face.copy()
 
@@ -435,10 +401,7 @@ def save_source_outputs(patch_tm, uv, base_vertices, detail_vectors):
 def save_flattened_patch(tm, uv, path):
 	flattened_tm = geomproc.mesh()
 
-	flattened_tm.vertex = np.zeros(
-		(uv.shape[0], 3),
-		dtype=np.single
-	)
+	flattened_tm.vertex = np.zeros((uv.shape[0], 3), dtype=np.single)
 
 	flattened_tm.face = tm.face.copy()
 
@@ -486,16 +449,13 @@ def main():
 	# 2. Select and extract source patch
 	# --------------------------------------------------
 
-	source_faces, source_accumulated_area, source_total_area = select_region(
-		source_tm,
-		source_vertex_index,
-		source_target_area
-	)
+	source_faces, source_accumulated_area, source_total_area = select_region(source_tm, source_vertex_index, source_target_area)
+	
+	visualize_region(source_tm, source_faces, "output/crater_region.obj")
 
-	patch_tm, patch_to_target = extract_patch(
-		source_tm,
-		source_faces
-	)
+	patch_tm, patch_to_target = extract_patch(source_tm, source_faces)
+	
+	patch_tm.save("output/crater_patch.obj")
 
 	source_boundary_edges = find_patch_boundary_edges(patch_tm)
 	source_boundary_vertices = find_patch_boundary_vertices(source_boundary_edges)
@@ -507,10 +467,7 @@ def main():
 	# 3. Parameterize source patch
 	# --------------------------------------------------
 
-	source_constraint_pair = find_farthest_patch_boundary_pair(
-		patch_tm,
-		source_boundary_vertices
-	)
+	source_constraint_pair = find_farthest_patch_boundary_pair(patch_tm, source_boundary_vertices)
 
 	source_uv = parameterize_patch(patch_tm, source_boundary_vertices)
 
@@ -545,12 +502,7 @@ def main():
 	# 5. Select and extract target patch
 	# --------------------------------------------------
 
-	target_patch_tm, target_patch_to_mesh = extract_target_patch(
-		source_accumulated_area,
-		source_total_area,
-		target_tm,
-		target_vertex_index
-	)
+	target_patch_tm, target_patch_to_mesh = extract_target_patch(source_accumulated_area, source_total_area, target_tm, target_vertex_index)
 
 	target_boundary_edges = find_patch_boundary_edges(target_patch_tm)
 	target_boundary_vertices = find_patch_boundary_vertices(target_boundary_edges)
@@ -562,10 +514,7 @@ def main():
 	# 6. Parameterize target patch
 	# --------------------------------------------------
 
-	target_constraint_pair = find_farthest_patch_boundary_pair(
-		target_patch_tm,
-		target_boundary_vertices
-	)
+	target_constraint_pair = find_farthest_patch_boundary_pair(target_patch_tm, target_boundary_vertices)
 
 	target_uv = parameterize_patch(target_patch_tm, target_boundary_vertices)
 
@@ -588,28 +537,15 @@ def main():
 	source_seed_index = int(source_seed_local[0])
 	target_seed_index = int(target_seed_local[0])
 
-	source_correspondences = [
-		int(source_constraint_pair[0]),
-		int(source_constraint_pair[1]),
-		source_seed_index
-	]
+	source_correspondences = [int(source_constraint_pair[0]), int(source_constraint_pair[1]), source_seed_index]
 
-	target_correspondences = [
-		int(target_constraint_pair[0]),
-		int(target_constraint_pair[1]),
-		target_seed_index
-	]
+	target_correspondences = [int(target_constraint_pair[0]), int(target_constraint_pair[1]), target_seed_index]
 
 	# --------------------------------------------------
 	# 8. Align target UV domain with source UV domain
 	# --------------------------------------------------
 
-	aligned_target_uv = align_target_uv_similarity(
-		source_uv,
-		target_uv,
-		source_correspondences,
-		target_correspondences
-	)
+	aligned_target_uv = align_target_uv_similarity(source_uv, target_uv, source_correspondences, target_correspondences)
 
 	print("\n--- UV Correspondence Check ---")
 
@@ -624,22 +560,13 @@ def main():
 
 	inspect_uv_layout("Aligned Target", aligned_target_uv)
 	
-	save_flattened_patch(
-		target_patch_tm,
-		aligned_target_uv,
-		"output/aligned_target_patch.obj"
-	)
+	save_flattened_patch(target_patch_tm, aligned_target_uv, "output/aligned_target_patch.obj")
 
 	# --------------------------------------------------
 	# 9. Register source detail onto target UV domain
 	# --------------------------------------------------
 
-	transferred_detail, nearest_vertices = resample_detail(
-		source_uv,
-		local_detail[:, 0],
-		aligned_target_uv,
-		transfer_scale
-	)
+	transferred_detail, nearest_vertices = resample_detail(source_uv, local_detail[:, 0], aligned_target_uv, transfer_scale)
 	
 	print("\n--- Nearest Neighbour Diagnostics ---")
 
@@ -661,10 +588,7 @@ def main():
 	# 10. Displace target patch
 	# --------------------------------------------------
 
-	displaced_vertices = displace_target_patch(
-		target_patch_tm,
-		transferred_detail
-	)
+	displaced_vertices = displace_target_patch(target_patch_tm, transferred_detail)
 
 	# --------------------------------------------------
 	# 11. Save transferred mesh
